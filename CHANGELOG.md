@@ -4,6 +4,11 @@ Feature-level history. The topmost version heading is the app's current version 
 the UI, the API (`/api/meta`), and the assistant's own self-knowledge all derive
 from this file.
 
+## v1.28.2 — 2026-12-03
+
+- Fixes: bracketed template slots used as image prompts ("[image of X]",
+  "<portrait here>") are also refused before the paid call.
+
 ## v1.28.1 — 2026-12-03
 
 - Fixes: placeholder image prompts ("No image", "none", "n/a", one-word stubs) are

@@ -626,9 +626,16 @@ _PLACEHOLDER_RE = re.compile(
 )
 
 
+# A short prompt wrapped whole in brackets is a template slot ("[image of X]",
+# "<portrait here>"), not a description.
+_BRACKETED_RE = re.compile(r"^\s*(\[[^\[\]]*\]|<[^<>]*>|\{[^{}]*\})\s*$")
+
+
 def _junk_image_prompt(text: str, min_words: int) -> bool:
     words = re.sub(r"[^\w/-]+", " ", text).split()
     if len(words) < min_words:
+        return True
+    if len(words) <= 6 and _BRACKETED_RE.match(text):
         return True
     return len(words) <= 4 and bool(_PLACEHOLDER_RE.match(" ".join(words)))
 
