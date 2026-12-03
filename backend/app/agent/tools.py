@@ -618,6 +618,28 @@ _DATAVIZ_RE = re.compile(
 )
 
 
+# Placeholder "prompts" — seen live: glm filling a character sheet called
+# generate_image("No image") and paid for a blank white picture. Only short
+# prompts are judged, so "no one on the street at night, rain" still passes.
+_PLACEHOLDER_RE = re.compile(
+    r"^(no|none|n/?a|null|nil|nothing|empty|blank|placeholder|tbd|todo|-+)\b", re.IGNORECASE
+)
+
+
+def _junk_image_prompt(text: str, min_words: int) -> bool:
+    words = re.sub(r"[^\w/-]+", " ", text).split()
+    if len(words) < min_words:
+        return True
+    return len(words) <= 4 and bool(_PLACEHOLDER_RE.match(" ".join(words)))
+
+
+def _junk_refusal(tool: str, text: str) -> str:
+    return (
+        f'(REFUSED: "{text[:60]}" is not an image description — nothing was generated. '
+        f"Only call {tool} when the user wants a picture, with a real visual description.)"
+    )
+
+
 async def generate_image(
     prompt: str,
     aspect_ratio: str = "",
@@ -658,6 +680,8 @@ async def generate_image(
             "explicitly asked for a generated PICTURE of it, call again with "
             "user_wants_image=true.)"
         )
+    if _junk_image_prompt(prompt, min_words=3):
+        return _junk_refusal("generate_image", prompt)
     # Exactly-once per (prompt, model tier) + a per-turn cap — models hedge-call
     # generation tools. The tier is part of the key: the same prompt on fast AND
     # quality (or an explicitly named model) is a legitimate ask, not a duplicate.
@@ -709,6 +733,9 @@ async def edit_image(instruction: str, source: str = "generated") -> str:
     user_id = user_var.get()
     if user_id is None:
         return "(cannot edit images in this context)"
+    # Edits may legitimately be one word ("brighter"), so only placeholders are refused.
+    if _junk_image_prompt(instruction, min_words=1):
+        return _junk_refusal("edit_image", instruction)
     made = _images_made_this_turn()
     if not claim_dispatch("imagegen|edit|" + " ".join(instruction.lower().split())[:300]):
         return (

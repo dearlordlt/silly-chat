@@ -4,6 +4,12 @@ Feature-level history. The topmost version heading is the app's current version 
 the UI, the API (`/api/meta`), and the assistant's own self-knowledge all derive
 from this file.
 
+## v1.28.1 — 2026-12-03
+
+- Fixes: placeholder image prompts ("No image", "none", "n/a", one-word stubs) are
+  refused before the paid call, so a model filling out a form can no longer spend an
+  image from your weekly allowance on a blank picture.
+
 ## v1.28.0 — 2026-09-05
 
 - **Privacy-safe logging.** Server logs now carry only shape — lengths, counts,
